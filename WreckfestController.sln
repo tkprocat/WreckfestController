@@ -18,6 +18,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WreckfestPortal.Tests", "Po
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WreckfestController.Core", "WreckfestController.Core\WreckfestController.Core.csproj", "{0A44E03F-B28F-4922-AD2C-389D3C82AFB9}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WreckfestController.Service", "WreckfestController.Service\WreckfestController.Service.csproj", "{20F89775-6E14-4520-8368-8CB37AD7CB75}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -88,6 +90,18 @@ Global
 		{0A44E03F-B28F-4922-AD2C-389D3C82AFB9}.Release|x64.Build.0 = Release|Any CPU
 		{0A44E03F-B28F-4922-AD2C-389D3C82AFB9}.Release|x86.ActiveCfg = Release|Any CPU
 		{0A44E03F-B28F-4922-AD2C-389D3C82AFB9}.Release|x86.Build.0 = Release|Any CPU
+		{20F89775-6E14-4520-8368-8CB37AD7CB75}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{20F89775-6E14-4520-8368-8CB37AD7CB75}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{20F89775-6E14-4520-8368-8CB37AD7CB75}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{20F89775-6E14-4520-8368-8CB37AD7CB75}.Debug|x64.Build.0 = Debug|Any CPU
+		{20F89775-6E14-4520-8368-8CB37AD7CB75}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{20F89775-6E14-4520-8368-8CB37AD7CB75}.Debug|x86.Build.0 = Debug|Any CPU
+		{20F89775-6E14-4520-8368-8CB37AD7CB75}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{20F89775-6E14-4520-8368-8CB37AD7CB75}.Release|Any CPU.Build.0 = Release|Any CPU
+		{20F89775-6E14-4520-8368-8CB37AD7CB75}.Release|x64.ActiveCfg = Release|Any CPU
+		{20F89775-6E14-4520-8368-8CB37AD7CB75}.Release|x64.Build.0 = Release|Any CPU
+		{20F89775-6E14-4520-8368-8CB37AD7CB75}.Release|x86.ActiveCfg = Release|Any CPU
+		{20F89775-6E14-4520-8368-8CB37AD7CB75}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

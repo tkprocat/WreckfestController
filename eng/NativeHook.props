@@ -1,0 +1,12 @@
+<Project>
+
+  <!-- Where the injected C++ hook lives and where its build puts the DLL. Shared by
+       NativeHook.Build.targets (WreckfestController.Core builds it, once) and
+       NativeHook.Copy.targets (each app copies it next to its exe). -->
+  <PropertyGroup>
+    <NativeHookDir>$(MSBuildThisFileDirectory)..\NativeHooks\WreckfestConsoleHook</NativeHookDir>
+    <NativeHookProject>$(NativeHookDir)\WreckfestConsoleHook.vcxproj</NativeHookProject>
+    <NativeHookDll>$(NativeHookDir)\bin\$(Configuration)\WreckfestConsoleHook.dll</NativeHookDll>
+  </PropertyGroup>
+
+</Project>

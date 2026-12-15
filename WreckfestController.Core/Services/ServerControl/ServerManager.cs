@@ -131,6 +131,12 @@ public class ServerManager
 
     public bool IsRunning => GetActualServerPid() != null;
 
+    /// <summary>A server executable is set, so there is something to start.</summary>
+    public virtual bool IsServerConfigured => !string.IsNullOrWhiteSpace(_server.CurrentValue.ServerPath);
+
+    /// <summary>This controller's id (<see cref="ControllerInstance.Id"/>), or null when built without one.</summary>
+    public string? ControllerId => _instance?.Id;
+
     /// <summary>
     /// The attachment as it is now, or null with nothing attached. An action captures
     /// this when it begins and passes it to <see cref="SendCommandAsync"/>; deferred work

@@ -41,5 +41,7 @@
   </ItemGroup>
 
   <Import Project="..\eng\Version.targets" />
+  <!-- The injected hook (C++), built here once for every app that references Core. -->
+  <Import Project="..\eng\NativeHook.Build.targets" />
 
 </Project>
