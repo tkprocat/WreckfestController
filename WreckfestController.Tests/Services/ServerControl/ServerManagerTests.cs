@@ -49,6 +49,55 @@ public class ServerManagerTests
     }
 
     [Fact]
+    public async Task AnAdminsStop_IsOnPurpose_UntilTheNextStart()
+    {
+        using var stand_in = Process.Start(new ProcessStartInfo("ping.exe", "-n 60 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false })!;
+        try
+        {
+            Assert.True(_serverManager.AttachToExistingProcess(stand_in.Id).Success);
+            Assert.False(_serverManager.StoppedOnPurpose);
+
+            Assert.True((await _serverManager.StopServerAsync()).Success);
+            Assert.True(_serverManager.StoppedOnPurpose);
+            Assert.False(_serverManager.IsOperationInProgress);
+
+            // The test's server path does not exist, so this start fails; asked to run all the same.
+            Assert.False((await _serverManager.StartServerAsync()).Success);
+            Assert.False(_serverManager.StoppedOnPurpose);
+        }
+        finally
+        {
+            if (!stand_in.HasExited)
+            {
+                stand_in.Kill();
+            }
+        }
+    }
+
+    [Fact]
+    public async Task AFailedUpdate_LeavesADownServerForTheWatchdog()
+    {
+        using var stand_in = Process.Start(new ProcessStartInfo("ping.exe", "-n 60 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false })!;
+        try
+        {
+            Assert.True(_serverManager.AttachToExistingProcess(stand_in.Id).Success);
+
+            // SteamCMD is not where the test settings say, so the update fails after stopping the server.
+            Assert.False((await _serverManager.UpdateServerAsync()).Success);
+
+            Assert.False(_serverManager.IsRunning);
+            Assert.False(_serverManager.StoppedOnPurpose);
+        }
+        finally
+        {
+            if (!stand_in.HasExited)
+            {
+                stand_in.Kill();
+            }
+        }
+    }
+
+    [Fact]
     public void GetStatus_WhenServerNotStarted_ReturnsNotRunning()
     {
         // Act

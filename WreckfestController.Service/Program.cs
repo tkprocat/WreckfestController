@@ -70,6 +70,12 @@ static async Task<int> Run(InstanceLocation location, bool asService, string[] a
 
     // The instance's startup settings win over the shipped ones, as user-settings.json does
     // for the desktop app. The database's place is not a setting here: it is the instance's.
+    // A service is there to keep its server running: the watchdog is on unless the
+    // instance's settings turn it off.
+    builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["Watchdog:Enabled"] = "true",
+    });
     builder.Configuration.AddJsonFile(location.UserSettingsPath, optional: true, reloadOnChange: false);
     builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
     {

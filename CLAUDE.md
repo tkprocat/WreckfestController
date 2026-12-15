@@ -22,7 +22,14 @@ and WreckfestController.UI); `WreckfestController.Core` is the first step and th
   holds `user-settings.json`, `controller.db`, `logs\` (daily files, 14 kept) and `crashes\`.
   `Database:Path` is not a setting there. No window: the API starts with the host. Each start
   is traced step by step to `%ProgramData%\WreckfestController\service-start.log`; read that
-  first when a service will not start. Don't use `IsWindowsService()`/`AddWindowsService()`:
+  first when a service will not start. The service turns on the watchdog
+  (`Services/ServerControl/ServerWatchdog.cs`, startup setting `Watchdog:Enabled`, off in the
+  desktop app): it starts the server once the startup reattach has settled, and again when
+  it goes down by itself, waiting longer each time and giving up after 5 starts in 30
+  minutes. It leaves alone a server an admin stopped (`ServerManager.StoppedOnPurpose`)
+  and never acts during a start, stop, restart, update or attach
+  (`ServerManager.IsOperationInProgress`): a new server operation must go through
+  `BeginOperation()`. Don't use `IsWindowsService()`/`AddWindowsService()`:
   under the virtual account they decide the process is not a service.
 - Repository root: the WPF desktop app (`Program.cs`, `MainWindow`, `Views/`,
   `Services/Desktop/`), the hook's sources (`NativeHooks/`), `Portal/`, `web/` and the tests.

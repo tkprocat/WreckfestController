@@ -215,6 +215,8 @@ public class ApiServer : IApiServer, IDisposable
         builder.Services.AddSingleton(publisher);
         builder.Services.AddSingleton<IServerEventPublisher>(publisher);
         builder.Services.AddSingleton(main.GetRequiredService<ServerManager>());
+        builder.Services.AddSingleton(main.GetRequiredService<ServerWatchdog>());
+        builder.Services.AddSingleton(main.GetRequiredService<TimeProvider>());
         builder.Services.AddSingleton(main.GetRequiredService<ConfigService>());
         builder.Services.AddSingleton(main.GetRequiredService<CupStore>());
         builder.Services.AddSingleton(main.GetRequiredService<CupActivator>());

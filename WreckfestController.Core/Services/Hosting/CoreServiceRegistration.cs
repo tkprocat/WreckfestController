@@ -100,6 +100,14 @@ public static class CoreServiceRegistration
         services.AddSingleton<ServerReattachService>();
         services.AddHostedService<DatabaseGatedHostedService<ServerReattachService>>();
 
+        // Keeps the server running, once the reattach has settled (phase 2b). Off unless
+        // Watchdog:Enabled is set: the Windows service sets it, the desktop app does not.
+        // Gated: the server path it starts comes from the database.
+        services.Configure<WatchdogOptions>(configuration.GetSection(WatchdogOptions.Section));
+        services.AddSingleton<IWatchedServer>(sp => sp.GetRequiredService<ServerManager>());
+        services.AddSingleton<ServerWatchdog>();
+        services.AddHostedService<DatabaseGatedHostedService<ServerWatchdog>>();
+
         // Race results are saved as the hook reports them; nothing is recorded
         // while the database is unavailable.
         services.AddSingleton<RaceResultStore>();

@@ -20,11 +20,15 @@ namespace WreckfestController.Controllers;
 public class HealthController : ControllerBase
 {
     private readonly ServerManager _serverManager;
+    private readonly ServerWatchdog _watchdog;
+    private readonly TimeProvider _time;
     private readonly IAuthorizationService _authorization;
 
-    public HealthController(ServerManager serverManager, IAuthorizationService authorization)
+    public HealthController(ServerManager serverManager, ServerWatchdog watchdog, TimeProvider time, IAuthorizationService authorization)
     {
         _serverManager = serverManager;
+        _watchdog = watchdog;
+        _time = time;
         _authorization = authorization;
     }
 
@@ -56,7 +60,18 @@ public class HealthController : ControllerBase
                 status.Uptime is { } uptime ? (long)uptime.TotalSeconds : null,
                 status.IsRunning && _serverManager.IsConsoleHookConnected,
                 string.IsNullOrEmpty(status.CurrentTrack) ? null : status.CurrentTrack,
-                status.IsRunning ? _serverManager.GetPlayerList().Players.Count(p => !p.IsBot) : 0));
+                status.IsRunning ? _serverManager.GetPlayerList().Players.Count(p => !p.IsBot) : 0),
+            Watchdog());
+    }
+
+    private HealthWatchdog Watchdog()
+    {
+        var watchdog = _watchdog.Status;
+        return new HealthWatchdog(
+            watchdog.State,
+            watchdog.RecentStarts,
+            watchdog.NextStartAt is { } next ? (long)Math.Max(0, Math.Ceiling((next - _time.GetUtcNow()).TotalSeconds)) : null,
+            watchdog.LastError);
     }
 
     private static string Version() =>
@@ -68,7 +83,8 @@ public class HealthController : ControllerBase
 
 /// <param name="Controller">This controller's id on the PC, as in its servers' <c>-wfc_controller</c> marker.</param>
 /// <param name="Version">The controller's version, such as 2.0.0.</param>
-public sealed record HealthResponse(string? Controller, string Version, HealthServer Server)
+/// <param name="Watchdog">Whether the controller keeps the server running, and how that goes.</param>
+public sealed record HealthResponse(string? Controller, string Version, HealthServer Server, HealthWatchdog Watchdog)
 {
     public const string Running = "running";
     public const string Stopped = "stopped";
@@ -87,3 +103,13 @@ public sealed record HealthServer(
     bool HookConnected,
     string? Track,
     int Players);
+
+/// <param name="State">
+/// <c>off</c>, <c>not-configured</c>, <c>waiting</c> (the controller is starting),
+/// <c>watching</c>, <c>starting</c>, <c>restarting</c> (down by itself; started again in
+/// <paramref name="NextStartInSeconds"/>), <c>stopped-by-admin</c>, or <c>gave-up</c> (went
+/// down again after several starts in 30 minutes: left down until someone starts it).
+/// </param>
+/// <param name="RecentStarts">Starts by the watchdog in the last 30 minutes.</param>
+/// <param name="LastError">Why the watchdog's last start failed, or null.</param>
+public sealed record HealthWatchdog(string State, int RecentStarts, long? NextStartInSeconds, string? LastError);

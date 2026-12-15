@@ -11,7 +11,7 @@ using WreckfestController.Services.Tracking;
 
 namespace WreckfestController.Services.ServerControl;
 
-public class ServerManager
+public class ServerManager : IWatchedServer
 {
     /// <summary>Only the build-tied <c>WreckfestServer:SupportedBuild</c>; everything a person edits comes from the settings sections.</summary>
     private readonly IConfiguration _configuration;
@@ -131,11 +131,40 @@ public class ServerManager
 
     public bool IsRunning => GetActualServerPid() != null;
 
+    Task<(bool Success, string Message)> IWatchedServer.StartAsync() => StartServerAsync();
+
     /// <summary>A server executable is set, so there is something to start.</summary>
     public virtual bool IsServerConfigured => !string.IsNullOrWhiteSpace(_server.CurrentValue.ServerPath);
 
     /// <summary>This controller's id (<see cref="ControllerInstance.Id"/>), or null when built without one.</summary>
     public string? ControllerId => _instance?.Id;
+
+    private int _operationsInProgress;
+    private volatile bool _stoppedOnPurpose;
+
+    /// <summary>
+    /// A start, stop, restart, update, attach or inject is under way. The server may be
+    /// down for a while in the middle of one (a restart's gap, an update's download), and
+    /// that is not a crash: the watchdog leaves the server alone meanwhile.
+    /// </summary>
+    public virtual bool IsOperationInProgress => Volatile.Read(ref _operationsInProgress) > 0;
+
+    /// <summary>
+    /// An admin stopped the server (Stop or Force stop), so it is down on purpose and the
+    /// watchdog must not start it again. Cleared by the next start or attach.
+    /// </summary>
+    public virtual bool StoppedOnPurpose => _stoppedOnPurpose;
+
+    private Operation BeginOperation()
+    {
+        Interlocked.Increment(ref _operationsInProgress);
+        return new Operation(this);
+    }
+
+    private readonly struct Operation(ServerManager owner) : IDisposable
+    {
+        public void Dispose() => Interlocked.Decrement(ref owner._operationsInProgress);
+    }
 
     /// <summary>
     /// The attachment as it is now, or null with nothing attached. An action captures
@@ -335,6 +364,10 @@ public class ServerManager
 
     public virtual async Task<(bool Success, string Message)> StartServerAsync()
     {
+        using var operation = BeginOperation();
+
+        // Asked to run: a start that fails is the watchdog's to retry, not a stop.
+        _stoppedOnPurpose = false;
         Process? process = null;
 
         // Starting attaches the new process: not while an injection or another attach runs.
@@ -513,10 +546,13 @@ public class ServerManager
     /// </summary>
     public virtual async Task<(bool Success, string Message)> StopServerViaCommandAsync()
     {
+        using var operation = BeginOperation();
         if (!IsRunning)
         {
             return (false, "Server is not running");
         }
+
+        _stoppedOnPurpose = true;
 
         try
         {
@@ -628,6 +664,7 @@ public class ServerManager
     /// </summary>
     public virtual async Task<(bool Success, string Message)> StopServerAsync()
     {
+        using var operation = BeginOperation();
         Process? actualProcess;
         int currentPid;
 
@@ -640,6 +677,8 @@ public class ServerManager
             }
             currentPid = actualProcess.Id;
         }
+
+        _stoppedOnPurpose = true;
 
         try
         {
@@ -695,6 +734,7 @@ public class ServerManager
 
     public virtual async Task<(bool Success, string Message)> RestartServerAsync()
     {
+        using var operation = BeginOperation();
         var stopResult = await StopServerAsync();
         if (!stopResult.Success && IsRunning)
         {
@@ -715,6 +755,7 @@ public class ServerManager
     /// </summary>
     public virtual async Task<(bool Success, string Message)> RestartServerViaCommandAsync(AttachmentSession? session)
     {
+        using var operation = BeginOperation();
         if (session == null)
             return (false, "Server is not running");
 
@@ -1031,6 +1072,27 @@ public class ServerManager
     }
 
     public virtual async Task<(bool Success, string Message)> UpdateServerAsync()
+    {
+        using var operation = BeginOperation();
+
+        // The update stops the server itself; that is not an admin's stop. A server that
+        // was running and is down once the update has failed is the watchdog's to start
+        // again, on the build it had.
+        var stoppedOnPurpose = _stoppedOnPurpose;
+        try
+        {
+            return await UpdateServerCoreAsync();
+        }
+        finally
+        {
+            if (!IsRunning)
+            {
+                _stoppedOnPurpose = stoppedOnPurpose;
+            }
+        }
+    }
+
+    private async Task<(bool Success, string Message)> UpdateServerCoreAsync()
     {
         _logger.LogInformation("Starting server update process");
 
@@ -1649,6 +1711,8 @@ public class ServerManager
             ended = _sessionEnd;
             if (pid is int processId)
             {
+                // Attached to a server, so one is meant to run.
+                _stoppedOnPurpose = false;
                 _sessionEnd = new CancellationTokenSource();
                 _session = new AttachmentSession(++_lastSessionId, processId, _sessionEnd.Token);
             }
@@ -2557,6 +2621,7 @@ public class ServerManager
     /// </summary>
     public async Task<(bool Success, string Message)> AttachToProcessAsync(int processId, AttachmentSession? confirmed)
     {
+        using var operation = BeginOperation();
         // Held for the whole attach: it stops monitoring, and maybe the attached server,
         // before the attachment itself changes.
         if (!_attachmentGate.Wait(0))
@@ -2672,6 +2737,7 @@ public class ServerManager
     /// </summary>
     public virtual async Task<(bool Success, string Message)> InjectConsoleHookAsync(int processId)
     {
+        using var operation = BeginOperation();
         _logger.LogInformation("Console hook injection requested for process {ProcessId}", processId);
 
         // One at a time, from the button and the API alike: a second injection would restart
