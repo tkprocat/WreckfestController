@@ -5,6 +5,27 @@ and `Portal/WreckfestPortal`, the web site in front of one or more controllers.
 
 See `docs/finding-rvas.md` before touching any hardcoded game offset.
 
+## Layout
+
+The controller is being split into a Windows service and an admin app (WreckfestController.Service
+and WreckfestController.UI); `WreckfestController.Core` is the first step and the shared part.
+
+- `WreckfestController.Core/`: everything that runs a server: `Controllers/`, `Data/` (with the EF
+  migrations), `Hubs/`, `Models/` and `Services/` (server control, the hook, cups, voting, the
+  API host). No UI. `Services/Hosting/CoreServiceRegistration.cs` (`AddWreckfestControllerCore`)
+  registers it all; a host adds its own logging providers and UI on top.
+- Repository root: the WPF desktop app (`Program.cs`, `MainWindow`, `Views/`,
+  `Services/Desktop/`), the hook (`NativeHooks/`, built by the app's csproj and copied next to
+  its exe), `Portal/`, `web/` and the tests.
+- `eng/Version.targets`: the version (`<Version>`) and the build-date stamp, imported by Core and
+  the app so `/api/server/version` and the About tab agree.
+
+Paths such as `Services/Hook/...` or `Hubs/...` in this file and in `docs/` are relative to
+`WreckfestController.Core/`, except `Services/Desktop/`, which is the app's.
+
+New EF migrations: `dotnet ef migrations add <Name> --project WreckfestController.Core --startup-project WreckfestController.Core`
+(`Data/DesignTimeDbContextFactory.cs` makes the library its own startup project).
+
 Setup and configuration are in `INSTALL.md`, the HTTP API in `docs/API.md`, and the web
 app's visual rules in `docs/design-system.md`.
 

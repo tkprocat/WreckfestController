@@ -11,10 +11,24 @@ public class AppInfoTests
     [Fact]
     public void Version_IsTheProjectVersion()
     {
-        var csproj = Path.Combine(FindRepositoryRoot(), "WreckfestController.csproj");
-        var expected = XDocument.Load(csproj).Descendants("Version").First().Value;
+        var versionFile = Path.Combine(FindRepositoryRoot(), "eng", "Version.targets");
+        var expected = XDocument.Load(versionFile).Descendants("Version").First().Value;
 
         Assert.Equal(expected, AppInfo.Version);
+    }
+
+    // GET /api/server/version reads the assembly it runs in, WreckfestController.Core, so the
+    // library must carry the same version stamp as the app.
+    [Fact]
+    public void CoreLibrary_CarriesTheSameVersion()
+    {
+        var core = typeof(WreckfestController.Controllers.ServerController).Assembly;
+        var coreVersion = core.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+            .Cast<System.Reflection.AssemblyMetadataAttribute>()
+            .FirstOrDefault(a => a.Key == "AppVersion")?.Value;
+
+        Assert.Equal("WreckfestController.Core", core.GetName().Name);
+        Assert.Equal(AppInfo.Version, coreVersion);
     }
 
     [Fact]
