@@ -37,6 +37,13 @@ and WreckfestController.UI); `WreckfestController.Core` is the first step and th
   the apps so `/api/server/version` and the About tab agree.
 - `eng/NativeHook.*`: Core builds the C++ hook (once, before any app); each app copies the DLL
   next to its exe.
+- `eng/deploy.ps1` (PowerShell 7, on the build PC) publishes the service and/or the portal and
+  installs them on a server over SSH; `eng/deploy-apply.ps1` is its server side (Windows
+  PowerShell 5.1: no PS 7 syntax there). Layout `C:\Program Files\WreckfestController\{service,portal}\`,
+  the previous version kept as `<folder>.previous` (`-Rollback`). It never touches the portal's
+  `appsettings.json` and `data\`. `-Register <id>` registers an instance's service under its
+  virtual account, an interim step until WreckfestController.UI does that. The server needs
+  only the .NET Runtime 10 and the ASP.NET Core Runtime 10 (two separate installers) and OpenSSH, never the build tools.
 
 `GET /api/health` (`Controllers/HealthController.cs`) answers a tool on the same PC without
 signing in (loopback and no forwarding header, the same test HTTPS enforcement uses); anyone
