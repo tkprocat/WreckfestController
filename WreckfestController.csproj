@@ -12,14 +12,9 @@
     <!-- Disable auto-generated Main method from App.xaml -->
     <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
 
-    <!-- Application info -->
+    <!-- Application info. The version is in eng/Version.targets. -->
     <ApplicationTitle>Wreckfest Controller</ApplicationTitle>
-    <Version>2.0.0</Version>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <GenerateAssemblyVersionAttribute>false</GenerateAssemblyVersionAttribute>
-    <GenerateAssemblyFileVersionAttribute>false</GenerateAssemblyFileVersionAttribute>
-    <GenerateAssemblyInformationalVersionAttribute>false</GenerateAssemblyInformationalVersionAttribute>
-    <Deterministic>false</Deterministic>
 
     <!-- Single-file, framework-dependent publishing configuration -->
     <PublishSingleFile>true</PublishSingleFile>
@@ -48,22 +43,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Windows Services support -->
     <PackageReference Include="MaterialDesignThemes" Version="5.3.2" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.11" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.11" />
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.11" />
-
-    <!-- System packages -->
-    <PackageReference Include="System.Management" Version="10.0.11" />
-
-    <!-- Database: SQLite through EF Core, with ASP.NET Core Identity's user store -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.11" />
-    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.11" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.11">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
   </ItemGroup>
 
   <!-- Framework references for ASP.NET Core -->
@@ -71,7 +52,18 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
+  <!-- Server control, the hook, the database and the API. -->
   <ItemGroup>
+    <ProjectReference Include="WreckfestController.Core\WreckfestController.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- A project of its own, in a folder under this one. -->
+    <Compile Remove="WreckfestController.Core\**" />
+    <Content Remove="WreckfestController.Core\**" />
+    <EmbeddedResource Remove="WreckfestController.Core\**" />
+    <None Remove="WreckfestController.Core\**" />
+    <Page Remove="WreckfestController.Core\**" />
     <Compile Remove="WreckfestController.Tests\**" />
     <Content Remove="WreckfestController.Tests\**" />
     <EmbeddedResource Remove="WreckfestController.Tests\**" />
@@ -107,36 +99,7 @@
     <None Update="appsettings.example.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
   </ItemGroup>
 
-  <!-- Auto-generate version based on build date -->
-  <Target Name="GenerateVersionInfo" BeforeTargets="CoreCompile">
-    <PropertyGroup>
-      <BuildDate>$([System.DateTime]::UtcNow.ToString("yyyy.MMdd.HHmm"))</BuildDate>
-      <!-- Major.minor of $(Version), the one place the version is set. -->
-      <VersionPrefix>$([System.Version]::Parse('$(Version)').ToString(2))</VersionPrefix>
-    </PropertyGroup>
-
-    <ItemGroup>
-      <AssemblyAttributes Include="AssemblyVersion">
-        <_Parameter1>$(VersionPrefix).0.0</_Parameter1>
-      </AssemblyAttributes>
-      <AssemblyAttributes Include="AssemblyFileVersion">
-        <_Parameter1>$(BuildDate)</_Parameter1>
-      </AssemblyAttributes>
-      <AssemblyAttributes Include="AssemblyInformationalVersion">
-        <_Parameter1>$(VersionPrefix).$(BuildDate)</_Parameter1>
-      </AssemblyAttributes>
-      <!-- The full version, patch included, for the desktop app's About tab. -->
-      <AssemblyAttributes Include="System.Reflection.AssemblyMetadataAttribute">
-        <_Parameter1>AppVersion</_Parameter1>
-        <_Parameter2>$(Version)</_Parameter2>
-      </AssemblyAttributes>
-    </ItemGroup>
-
-    <WriteCodeFragment Language="C#" OutputFile="$(IntermediateOutputPath)VersionInfo.cs" AssemblyAttributes="@(AssemblyAttributes)" />
-    <ItemGroup>
-      <Compile Include="$(IntermediateOutputPath)VersionInfo.cs" />
-    </ItemGroup>
-  </Target>
+  <Import Project="eng\Version.targets" />
 
   <PropertyGroup>
     <NativeHookDir>$(MSBuildProjectDirectory)\NativeHooks\WreckfestConsoleHook</NativeHookDir>

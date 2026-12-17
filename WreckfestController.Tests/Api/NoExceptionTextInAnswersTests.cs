@@ -32,16 +32,25 @@ public sealed class NoExceptionTextInAnswersTests
         ("ServerManager.cs", "{selection.Error}", "RestartProcessIdentity's errors are four fixed sentences of ours, no path."),
     ];
 
-    // Where answers are built. Services/Desktop is the WPF app's own log view, which is local.
-    private static readonly string[] Folders = ["Controllers", "Services", "Hubs", "Api"];
+    // Where answers are built, relative to the repository root. Services/Desktop is the WPF
+    // app's own log view, which is local.
+    private static readonly string[] Folders =
+    [
+        Path.Combine("WreckfestController.Core", "Controllers"),
+        Path.Combine("WreckfestController.Core", "Services"),
+        Path.Combine("WreckfestController.Core", "Hubs"),
+    ];
 
     [Fact]
     public void NoAnswerCarriesExceptionTextOrAPath()
     {
         var root = RepositoryRoot();
-        var offenders = Folders
-            .Select(folder => Path.Combine(root, folder))
-            .Where(Directory.Exists)
+        var folders = Folders.Select(folder => Path.Combine(root, folder)).ToList();
+
+        // A folder that moved would otherwise make this pass by scanning nothing.
+        Assert.All(folders, folder => Assert.True(Directory.Exists(folder), $"{folder} does not exist: update Folders."));
+
+        var offenders = folders
             .SelectMany(folder => Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories))
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}Desktop{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .SelectMany(file => Offenders(File.ReadAllText(file))
