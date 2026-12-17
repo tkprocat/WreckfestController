@@ -271,6 +271,10 @@ public sealed class ApiTestHost : IAsyncDisposable
             Mock.Of<IInjectedHookOutputReader>()));
         services.AddSingleton<ConfigService>();
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IWatchedServer>(sp => sp.GetRequiredService<ServerManager>());
+        services.AddSingleton<StartupReattach>();
+        services.Configure<WatchdogOptions>(configuration.GetSection(WatchdogOptions.Section));
+        services.AddSingleton<ServerWatchdog>();
         services.AddSingleton<SmartRestartService>();
         services.AddSingleton<CupStore>();
         services.AddSingleton<CupActivator>();

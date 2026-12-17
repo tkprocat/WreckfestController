@@ -5742,7 +5742,8 @@
         "required": [
           "controller",
           "version",
-          "server"
+          "server",
+          "watchdog"
         ],
         "type": "object",
         "properties": {
@@ -5757,6 +5758,9 @@
           },
           "server": {
             "$ref": "#/components/schemas/HealthServer"
+          },
+          "watchdog": {
+            "$ref": "#/components/schemas/HealthWatchdog"
           }
         }
       },
@@ -5800,6 +5804,37 @@
           "players": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "HealthWatchdog": {
+        "required": [
+          "state",
+          "recentStarts",
+          "nextStartInSeconds",
+          "lastError"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "recentStarts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextStartInSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "lastError": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

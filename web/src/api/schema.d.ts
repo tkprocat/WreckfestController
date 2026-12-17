@@ -4427,6 +4427,7 @@ export interface components {
             controller: null | string;
             version: string;
             server: components["schemas"]["HealthServer"];
+            watchdog: components["schemas"]["HealthWatchdog"];
         };
         HealthServer: {
             state: string;
@@ -4438,6 +4439,14 @@ export interface components {
             track: null | string;
             /** Format: int32 */
             players: number;
+        };
+        HealthWatchdog: {
+            state: string;
+            /** Format: int32 */
+            recentStarts: number;
+            /** Format: int64 */
+            nextStartInSeconds: null | number;
+            lastError: null | string;
         };
         HttpsStatus: {
             enabled: boolean;

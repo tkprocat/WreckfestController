@@ -1,3 +1,4 @@
+using WreckfestController.Services.ServerControl;
 using System.Net;
 using System.Net.Http.Json;
 using WreckfestController.Controllers;
@@ -39,6 +40,10 @@ public class HealthEndpointTests
         Assert.False(health.Server.HookConnected);
         Assert.Null(health.Server.ProcessId);
         Assert.Equal(0, health.Server.Players);
+
+        // Watchdog:Enabled is not set here, as in the desktop app.
+        Assert.Equal(WatchdogStates.Off, health.Watchdog.State);
+        Assert.Null(health.Watchdog.NextStartInSeconds);
     }
 
     [Fact]
