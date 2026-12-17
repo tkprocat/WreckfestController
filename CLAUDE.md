@@ -43,7 +43,7 @@ and WreckfestController.UI); `WreckfestController.Core` is the first step and th
   the previous version kept as `<folder>.previous` (`-Rollback`). It never touches the portal's
   `appsettings.json` and `data\`. `-Register <id>` registers an instance's service under its
   virtual account, an interim step until WreckfestController.UI does that. The server needs
-  only the ASP.NET Core Runtime 10 and OpenSSH, never the build tools.
+  only the .NET Runtime 10 and the ASP.NET Core Runtime 10 (two separate installers) and OpenSSH, never the build tools.
 
 `GET /api/health` (`Controllers/HealthController.cs`) answers a tool on the same PC without
 signing in (loopback and no forwarding header, the same test HTTPS enforcement uses); anyone

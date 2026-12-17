@@ -101,16 +101,29 @@ function Invoke-Robocopy([string] $From, [string] $To, [string[]] $Keep = @()) {
 
 # --- .NET ---------------------------------------------------------------------------------
 if (-not $SkipRuntimeCheck -and -not $Rollback) {
-    $runtimes = @()
-    $dotnet = Join-Path $env:ProgramFiles 'dotnet\dotnet.exe'
-    if (Test-Path $dotnet) { $runtimes = & $dotnet --list-runtimes }
-    $hasAspNet = $runtimes | Where-Object { $_ -match '^Microsoft\.AspNetCore\.App 10\.' }
-    if (-not $hasAspNet) {
-        throw ("The ASP.NET Core Runtime 10 is not installed (both components need it). Install it " +
-            "from https://dotnet.microsoft.com/download/dotnet/10.0 (ASP.NET Core Runtime, Windows x64), " +
-            "or run with -SkipRuntimeCheck. Nothing was changed.")
+    # Both components are framework-dependent: they need the .NET Runtime (Microsoft.NETCore.App,
+    # with dotnet.exe) and the ASP.NET Core Runtime on top of it. Microsoft ships them as two
+    # installers (winget: Microsoft.DotNet.Runtime.10 and Microsoft.DotNet.AspNetCore.10); the
+    # ASP.NET Core one alone leaves the apps unable to start.
+    $dotnetRoot = Join-Path $env:ProgramFiles 'dotnet'
+    $missing = @()
+    $found = @()
+    foreach ($fx in @(
+            @{ Name = 'Microsoft.NETCore.App'; Label = '.NET Runtime 10'; Winget = 'Microsoft.DotNet.Runtime.10' },
+            @{ Name = 'Microsoft.AspNetCore.App'; Label = 'ASP.NET Core Runtime 10'; Winget = 'Microsoft.DotNet.AspNetCore.10' })) {
+        $versions = @(Get-ChildItem (Join-Path $dotnetRoot "shared\$($fx.Name)") -Directory -ErrorAction SilentlyContinue |
+                Where-Object Name -like '10.*' | ForEach-Object Name)
+        if ($versions) { $found += "$($fx.Name) $($versions[-1])" }
+        else { $missing += "$($fx.Label) (winget install $($fx.Winget))" }
     }
-    Say "Runtime: $(($hasAspNet | Select-Object -Last 1) -replace ' \[.*$', '')"
+    if (-not (Test-Path (Join-Path $dotnetRoot 'dotnet.exe')) -and -not ($missing -match '^\.NET Runtime')) {
+        $missing += '.NET Runtime 10, dotnet.exe is missing (winget install Microsoft.DotNet.Runtime.10)'
+    }
+    if ($missing) {
+        throw ("Missing on this server: $($missing -join '; '). Or download them from " +
+            "https://dotnet.microsoft.com/download/dotnet/10.0, or run with -SkipRuntimeCheck. Nothing was changed.")
+    }
+    Say "Runtime: $($found -join ', ')"
 }
 
 $toStart = New-Object System.Collections.Generic.List[string]

@@ -4,7 +4,7 @@
     Builds the controller service and/or the portal here and installs them on a server over SSH.
 
 .DESCRIPTION
-    The server needs only the ASP.NET Core Runtime 10 and the Windows OpenSSH server with this
+    The server needs only the .NET Runtime 10 + ASP.NET Core Runtime 10 (two installers) and the Windows OpenSSH server with this
     PC's key for an administrator; it never needs the build tools (.NET SDK, Visual C++, Node)
     or access to the repository. This PC builds, as `dotnet build` does (see CLAUDE.md).
 
