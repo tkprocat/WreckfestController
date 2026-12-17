@@ -22,15 +22,15 @@
     Instance data stays in C:\ProgramData\WreckfestController\ (docs/plans/service-split.md).
 
 .EXAMPLE
-    ./eng/deploy.ps1 -HostName 192.168.4.147 -IdentityFile ~/.ssh/server_key
+    ./eng/deploy.ps1 -HostName gameserver.example -IdentityFile ~/.ssh/server_key
     Builds and deploys the service; restarts the instances that were running.
 
 .EXAMPLE
-    ./eng/deploy.ps1 -HostName 192.168.4.147 -Register midgaard
+    ./eng/deploy.ps1 -HostName gameserver.example -Register midgaard
     Also registers WreckfestController$midgaard (interim, until WreckfestController.UI does it).
 
 .EXAMPLE
-    ./eng/deploy.ps1 -HostName 192.168.4.147 -Component Portal -Rollback
+    ./eng/deploy.ps1 -HostName gameserver.example -Component Portal -Rollback
     Puts the portal's previous version back.
 #>
 [CmdletBinding()]
