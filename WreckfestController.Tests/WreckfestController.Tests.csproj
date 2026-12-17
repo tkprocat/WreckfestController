@@ -31,6 +31,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\WreckfestController.csproj" />
+    <ProjectReference Include="..\WreckfestController.Service\WreckfestController.Service.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -14,11 +14,26 @@ and WreckfestController.UI); `WreckfestController.Core` is the first step and th
   migrations), `Hubs/`, `Models/` and `Services/` (server control, the hook, cups, voting, the
   API host). No UI. `Services/Hosting/CoreServiceRegistration.cs` (`AddWreckfestControllerCore`)
   registers it all; a host adds its own logging providers and UI on top.
+- `WreckfestController.Service/`: the Windows service, one per game server, named
+  `WreckfestController$<id>`. It takes `<id>` from its own service name, which the installer
+  puts in its command line as `--service <name>` (the SCM tells a starting service nothing;
+  `--instance <id>` when run by hand, `--root <folder>` to move the root), and
+  derives every path from it (`Instances/InstanceLocation.cs`): `%ProgramData%\WreckfestController\instances\<id>\`
+  holds `user-settings.json`, `controller.db`, `logs\` (daily files, 14 kept) and `crashes\`.
+  `Database:Path` is not a setting there. No window: the API starts with the host. Each start
+  is traced step by step to `%ProgramData%\WreckfestController\service-start.log`; read that
+  first when a service will not start. Don't use `IsWindowsService()`/`AddWindowsService()`:
+  under the virtual account they decide the process is not a service.
 - Repository root: the WPF desktop app (`Program.cs`, `MainWindow`, `Views/`,
-  `Services/Desktop/`), the hook (`NativeHooks/`, built by the app's csproj and copied next to
-  its exe), `Portal/`, `web/` and the tests.
+  `Services/Desktop/`), the hook's sources (`NativeHooks/`), `Portal/`, `web/` and the tests.
 - `eng/Version.targets`: the version (`<Version>`) and the build-date stamp, imported by Core and
-  the app so `/api/server/version` and the About tab agree.
+  the apps so `/api/server/version` and the About tab agree.
+- `eng/NativeHook.*`: Core builds the C++ hook (once, before any app); each app copies the DLL
+  next to its exe.
+
+`GET /api/health` (`Controllers/HealthController.cs`) answers a tool on the same PC without
+signing in (loopback and no forwarding header, the same test HTTPS enforcement uses); anyone
+else needs Admin. Monitoring reads it.
 
 Paths such as `Services/Hook/...` or `Hubs/...` in this file and in `docs/` are relative to
 `WreckfestController.Core/`, except `Services/Desktop/`, which is the app's.
@@ -37,7 +52,8 @@ dotnet test
 dotnet test --filter-class WreckfestController.Tests.Services.Tracking.PlayerTrackerTests
 ```
 
-`dotnet build` also builds the injected C++ hook. The csproj shells out to full
+`dotnet build` also builds the injected C++ hook (`eng/NativeHook.Build.targets`, imported by
+WreckfestController.Core). The build shells out to full
 MSBuild (located via `vswhere`) for `NativeHooks/WreckfestConsoleHook/WreckfestConsoleHook.vcxproj`,
 because the .NET SDK does not ship the C++ targets - a plain `ProjectReference`
 to a `.vcxproj` fails with `MSB4278` and takes the whole C# build down with it.

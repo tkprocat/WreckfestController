@@ -128,9 +128,10 @@ public sealed class HttpsEnforcementMiddleware(RequestDelegate next, HttpsPolicy
     /// on this PC, not a proxy speaking for someone else. Decided from what arrived, before
     /// the forwarded headers were applied, so a malformed header that ASP.NET drops (leaving
     /// no trace) still counts as "came through a proxy". Fails closed: a local tool that sends
-    /// forwarding headers itself loses the exemption; nobody can gain it.
+    /// forwarding headers itself loses the exemption; nobody can gain it. Also used by
+    /// <c>GET /api/health</c>, which answers such a caller without signing in.
     /// </summary>
-    private static bool IsLocalPeer(HttpContext context)
+    public static bool IsLocalPeer(HttpContext context)
     {
         if (context.Items[OriginalKey] is not Original original || original.Forwarded)
         {

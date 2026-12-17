@@ -1,0 +1,21 @@
+<Project>
+
+  <!-- Puts the hook DLL next to an app's exe, where InjectedHookOutputReader looks for it.
+       Copied as a file rather than declared as content, so a single-file publish keeps it
+       on disk: it is injected into the game by path. Built by WreckfestController.Core
+       (NativeHook.Build.targets). -->
+  <Import Project="NativeHook.props" />
+
+  <Target Name="CopyWreckfestConsoleHook" AfterTargets="Build">
+    <!-- Fail loudly. Silently skipping produced an app that launched fine and
+         could never inject, with no error anywhere. -->
+    <Error Condition="!Exists('$(NativeHookDll)')" Text="The native console hook DLL was not produced at $(NativeHookDll). The application cannot inject without it." />
+    <Copy SourceFiles="$(NativeHookDll)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="CopyWreckfestConsoleHookToPublish" AfterTargets="Publish">
+    <Error Condition="!Exists('$(NativeHookDll)')" Text="The native console hook DLL was not produced at $(NativeHookDll). Refusing to publish an application that cannot inject." />
+    <Copy SourceFiles="$(NativeHookDll)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" Condition="'$(PublishDir)' != ''" />
+  </Target>
+
+</Project>

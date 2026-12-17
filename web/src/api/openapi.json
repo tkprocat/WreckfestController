@@ -2955,6 +2955,55 @@
         }
       }
     },
+    "/api/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/https": {
       "get": {
         "tags": [
@@ -5689,6 +5738,71 @@
           "Derby"
         ]
       },
+      "HealthResponse": {
+        "required": [
+          "controller",
+          "version",
+          "server"
+        ],
+        "type": "object",
+        "properties": {
+          "controller": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "server": {
+            "$ref": "#/components/schemas/HealthServer"
+          }
+        }
+      },
+      "HealthServer": {
+        "required": [
+          "state",
+          "processId",
+          "uptimeSeconds",
+          "hookConnected",
+          "track",
+          "players"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "processId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "uptimeSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "hookConnected": {
+            "type": "boolean"
+          },
+          "track": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "players": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "HttpsStatus": {
         "required": [
           "enabled",
@@ -7722,6 +7836,9 @@
     },
     {
       "name": "Cups"
+    },
+    {
+      "name": "Health"
     },
     {
       "name": "Https"

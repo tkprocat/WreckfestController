@@ -40,6 +40,9 @@ public class EndpointAuthorizationTests
         "GET /api/images/tracks/{key}/{size}",
         "GET /api/images/variants/{variantId}/{size}",
         "GET /api/images/variants/{variantId}/layout",
+        // Health for monitoring. Anonymous only to a tool on this PC (loopback, no forwarding
+        // header); anyone else must pass Admin, which the action checks itself (HealthEndpointTests).
+        "GET /api/health",
     };
 
     [Fact]

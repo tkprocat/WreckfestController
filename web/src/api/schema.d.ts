@@ -2434,6 +2434,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["HealthResponse"];
+                        "application/json": components["schemas"]["HealthResponse"];
+                        "text/json": components["schemas"]["HealthResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/https": {
         parameters: {
             query?: never;
@@ -4375,6 +4423,22 @@ export interface components {
         };
         /** @enum {unknown} */
         GameMode: "Racing" | "Derby";
+        HealthResponse: {
+            controller: null | string;
+            version: string;
+            server: components["schemas"]["HealthServer"];
+        };
+        HealthServer: {
+            state: string;
+            /** Format: int32 */
+            processId: null | number;
+            /** Format: int64 */
+            uptimeSeconds: null | number;
+            hookConnected: boolean;
+            track: null | string;
+            /** Format: int32 */
+            players: number;
+        };
         HttpsStatus: {
             enabled: boolean;
             subject: null | string;
