@@ -197,10 +197,17 @@ foreach ($id in $Register) {
         Say "$svcName is already registered; left as it is"
     }
     else {
-        $binPath = "`"$exe`" --service $svcName"
-        & sc.exe create $svcName binPath= $binPath obj= $account start= delayed-auto DisplayName= "Wreckfest Controller ($id)" | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw "sc.exe create $svcName failed ($LASTEXITCODE)" }
-        & sc.exe description $svcName "Runs and watches the Wreckfest dedicated server of instance $id." | Out-Null
+        # New-Service, not "sc.exe create binPath=": Windows PowerShell 5.1 passes the quotes
+        # inside an argument on to a native program wrongly, and sc.exe answers 1639 (invalid
+        # command line). The account and the delayed start then need no quotes inside.
+        New-Service -Name $svcName -BinaryPathName "`"$exe`" --service $svcName" `
+            -DisplayName "Wreckfest Controller ($id)" -StartupType Automatic `
+            -Description "Runs and watches the Wreckfest dedicated server of instance $id." | Out-Null
+        & sc.exe config $svcName obj= $account start= delayed-auto | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            & sc.exe delete $svcName | Out-Null
+            throw "sc.exe config $svcName (account $account) failed ($LASTEXITCODE); the service was removed again."
+        }
         # The controller itself crashing: start it again after 1 min, twice, then leave it
         # (the count resets after a day). The game server's own crashes are the watchdog's.
         & sc.exe failure $svcName reset= 86400 actions= restart/60000/restart/60000// | Out-Null
