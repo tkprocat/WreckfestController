@@ -362,7 +362,9 @@ working directory, and only when that path stays inside it; otherwise the deskto
 log file path. Neither can be set over the API.
 
 Injection is refused (409) unless the target process is already attached, and when
-the detected game build does not match `WreckfestServer:SupportedBuild`.
+the detected game build does not match `WreckfestServer:SupportedBuild`. With
+`WreckfestServer:SupportedBuildSha256` set, the build is detected from the executable's
+SHA-256, otherwise from the console window title.
 
 ### Configuration — `api/config`
 

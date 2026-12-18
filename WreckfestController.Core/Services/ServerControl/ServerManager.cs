@@ -2887,6 +2887,19 @@ public class ServerManager : IWatchedServer
             }
         }
 
+        // Run as a Windows service, the server's console sits on the service's hidden
+        // desktop, which Process.MainWindowHandle never reports: there is no window to wait
+        // for. The wait has still given the server its load time, and with a configured hash
+        // the build is checked from the executable, not the title.
+        if (!string.IsNullOrWhiteSpace(SupportedBuildSha256))
+        {
+            _logger.LogInformation(
+                "Server process {ProcessId} shows no console window after {Seconds:0}s (as when run from a service); going on, the build is checked from the executable",
+                process.Id,
+                maxWait.TotalSeconds);
+            return (true, string.Empty);
+        }
+
         _logger.LogWarning(
             "Server process {ProcessId} still has no console window after {Seconds:0}s",
             process.Id,
@@ -2911,19 +2924,34 @@ public class ServerManager : IWatchedServer
     }
 
     /// <summary>
-    /// Wreckfest reports its build in the console window title, e.g.
-    /// "Wreckfest 1.308438 64bit - Dedicated Server". The hook's offsets are
-    /// derived against one specific build, so refuse injection when the target
-    /// build cannot be verified to match.
+    /// <c>WreckfestServer:SupportedBuildSha256</c>: the SHA-256 of the Wreckfest_x64.exe the
+    /// hook's offsets were derived against. Null when not configured.
+    /// </summary>
+    private string? SupportedBuildSha256 =>
+        _configuration["WreckfestServer:SupportedBuildSha256"]?.Trim() is { Length: > 0 } hash ? hash : null;
+
+    /// <summary>
+    /// The hook's offsets are derived against one specific build, so refuse injection when
+    /// the target build cannot be verified to match. With
+    /// <c>WreckfestServer:SupportedBuildSha256</c> configured the executable's hash decides:
+    /// it identifies the exact binary the offsets belong to, and needs no console window,
+    /// which a server run from a service does not have. Without it, the build is read from
+    /// the console window title, e.g. "Wreckfest 1.308438 64bit - Dedicated Server".
     /// </summary>
     private (bool Success, string Message) EnsureSupportedBuild(Process process)
     {
-        var build = GetServerBuild(process);
         var supported = _configuration["WreckfestServer:SupportedBuild"]?.Trim();
+        var build = SupportedBuildSha256 is { } expectedHash
+            ? BuildFromExecutable(process, expectedHash, supported)
+            : GetServerBuild(process);
 
         if (build == null)
         {
-            _logger.LogWarning("Could not read Wreckfest build from process {ProcessId} window title", process.Id);
+            _logger.LogWarning(
+                SupportedBuildSha256 == null
+                    ? "Could not read Wreckfest build from process {ProcessId} window title"
+                    : "Could not hash the executable of process {ProcessId}",
+                process.Id);
             return (false,
                 $"Injection refused: detected Wreckfest build <unreadable>; supported build is {FormatSupportedBuild(supported)}.");
         }
@@ -2951,6 +2979,49 @@ public class ServerManager : IWatchedServer
 
     private static string FormatSupportedBuild(string? supportedBuild) =>
         string.IsNullOrWhiteSpace(supportedBuild) ? "<not configured>" : supportedBuild;
+
+    /// <summary>
+    /// The build of <paramref name="process"/>'s executable as its hash tells it: the
+    /// supported build when the hash matches, otherwise "unknown (SHA-256 …)" so the refusal
+    /// names what was found. Null when the executable cannot be hashed.
+    /// </summary>
+    private string? BuildFromExecutable(Process process, string expectedHash, string? supported)
+    {
+        var hash = GetExecutableSha256(process);
+        if (hash == null)
+        {
+            return null;
+        }
+
+        if (string.Equals(hash, expectedHash, StringComparison.OrdinalIgnoreCase))
+        {
+            // Without a SupportedBuild name the check below still refuses: "<not configured>".
+            return string.IsNullOrWhiteSpace(supported) ? $"SHA-256 {hash}" : supported;
+        }
+
+        return $"unknown (SHA-256 {hash})";
+    }
+
+    /// <summary>The upper-case hex SHA-256 of the process's executable, or null when it cannot be read.</summary>
+    protected virtual string? GetExecutableSha256(Process process)
+    {
+        try
+        {
+            var path = process.MainModule?.FileName;
+            if (string.IsNullOrEmpty(path))
+            {
+                return null;
+            }
+
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not hash the executable of process {ProcessId}", process.Id);
+            return null;
+        }
+    }
 
     /// <summary>
     /// Extracts the build number from a Wreckfest console window title.

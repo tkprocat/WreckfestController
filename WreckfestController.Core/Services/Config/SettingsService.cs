@@ -57,7 +57,7 @@ public class SettingsService
     private static readonly string[] RetiredSections = ["WreckfestServer", "SteamCmd", "Vote", "Webhooks", "WreckfestWeb"];
 
     /// <summary>Keys under a retired section that are still read from the file.</summary>
-    private static readonly string[] StillReadKeys = ["WreckfestServer:SupportedBuild"];
+    private static readonly string[] StillReadKeys = ["WreckfestServer:SupportedBuild", "WreckfestServer:SupportedBuildSha256"];
 
     private readonly string _userSettingsPath;
     private readonly ISettingsStore _store;

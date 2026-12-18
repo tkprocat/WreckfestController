@@ -78,8 +78,11 @@ Control page.
 
 The hook reads the game's memory at fixed offsets, which belong to one game build. The
 supported build is `WreckfestServer:SupportedBuild` in `appsettings.json`, and the
-controller refuses to inject into any other. After a Wreckfest update, wait for a
-controller release that supports the new build.
+controller refuses to inject into any other. It recognises that build by the SHA-256 of
+`Wreckfest_x64.exe` (`WreckfestServer:SupportedBuildSha256`), so it needs no console
+window: a server started by the Windows service has none you could see. Without that
+setting it reads the build from the console window title instead. After a Wreckfest
+update, wait for a controller release that supports the new build.
 
 ## 3. Enable the API
 
@@ -109,7 +112,7 @@ wins. Keep yours in `user-settings.json`, because installing a new release repla
 `appsettings.json`. Restart the controller after any change to the file.
 
 Only the startup settings come from these files: `Api`, `Database`, `Assistant`, `Logging`
-and `WreckfestServer:SupportedBuild`. The server paths, SteamCMD and voting settings are in
+and `WreckfestServer:SupportedBuild` / `SupportedBuildSha256`. The server paths, SteamCMD and voting settings are in
 the database, and the `WreckfestServer`, `SteamCmd` and `Vote` sections of
 `user-settings.json` are ignored. On the very first start the database takes its voting
 defaults from the shipped `appsettings.json` and `appsettings.{Environment}.json`.

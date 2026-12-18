@@ -1437,6 +1437,87 @@ public class ServerManagerTests
         injectedHookReader.Verify(r => r.InjectAsync(It.IsAny<int>()), Times.Never);
     }
 
+    private const string SupportedHash = "87B3C5A9253CA67AEBF867B475B149E0964BC24AA1C117FF62CD5AEC89DCB85B";
+
+    private void ConfigureSupportedBuildWithHash()
+    {
+        _mockConfiguration.Setup(c => c["WreckfestServer:SupportedBuild"]).Returns("1.308438");
+        _mockConfiguration.Setup(c => c["WreckfestServer:SupportedBuildSha256"]).Returns(SupportedHash);
+    }
+
+    [Fact]
+    public async Task InjectConsoleHookAsync_WithAHashAndNoWindowEver_InjectsAfterTheWait()
+    {
+        // A server run from a service: its console is on a hidden desktop, so no window ever.
+        ConfigureSupportedBuildWithHash();
+        var injectedHookReader = new Mock<IInjectedHookOutputReader>();
+        injectedHookReader
+            .Setup(r => r.InjectAsync(Process.GetCurrentProcess().Id))
+            .ReturnsAsync((true, "injected"));
+        var serverManager = CreateTestServerManager(injectedHookReader.Object, null);
+        serverManager.ChecksWithoutWindow = int.MaxValue;
+        serverManager.ExecutableHash = SupportedHash.ToLowerInvariant();
+        serverManager.AttachToExistingProcess(Process.GetCurrentProcess().Id);
+
+        var result = await serverManager.InjectConsoleHookAsync(Process.GetCurrentProcess().Id);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(1 + ServerManager.ServerWindowRetries, serverManager.WindowChecks);
+        injectedHookReader.Verify(r => r.InjectAsync(Process.GetCurrentProcess().Id), Times.Once);
+    }
+
+    [Fact]
+    public async Task InjectConsoleHookAsync_WithAHashThatDiffers_RefusesEvenWhenTheTitleMatches()
+    {
+        ConfigureSupportedBuildWithHash();
+        var injectedHookReader = new Mock<IInjectedHookOutputReader>();
+        var serverManager = CreateTestServerManager(injectedHookReader.Object, "1.308438");
+        serverManager.ExecutableHash = new string('A', 64);
+        serverManager.AttachToExistingProcess(Process.GetCurrentProcess().Id);
+
+        var result = await serverManager.InjectConsoleHookAsync(Process.GetCurrentProcess().Id);
+
+        Assert.False(result.Success);
+        Assert.Contains(new string('A', 64), result.Message);
+        Assert.Contains("1.308438", result.Message);
+        injectedHookReader.Verify(r => r.InjectAsync(It.IsAny<int>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task InjectConsoleHookAsync_WithAHashButAnUnreadableExecutable_Refuses()
+    {
+        ConfigureSupportedBuildWithHash();
+        var injectedHookReader = new Mock<IInjectedHookOutputReader>();
+        var serverManager = CreateTestServerManager(injectedHookReader.Object, "1.308438");
+        serverManager.ExecutableHash = null;
+        serverManager.AttachToExistingProcess(Process.GetCurrentProcess().Id);
+
+        var result = await serverManager.InjectConsoleHookAsync(Process.GetCurrentProcess().Id);
+
+        Assert.False(result.Success);
+        Assert.Contains("<unreadable>", result.Message);
+        injectedHookReader.Verify(r => r.InjectAsync(It.IsAny<int>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task InjectConsoleHookAsync_WithAHashAndAWindow_InjectsWithoutWaiting()
+    {
+        ConfigureSupportedBuildWithHash();
+        var injectedHookReader = new Mock<IInjectedHookOutputReader>();
+        injectedHookReader
+            .Setup(r => r.InjectAsync(Process.GetCurrentProcess().Id))
+            .ReturnsAsync((true, "injected"));
+        // The title is not read at all once a hash is configured.
+        var serverManager = CreateTestServerManager(injectedHookReader.Object, null);
+        serverManager.ExecutableHash = SupportedHash;
+        serverManager.AttachToExistingProcess(Process.GetCurrentProcess().Id);
+
+        var result = await serverManager.InjectConsoleHookAsync(Process.GetCurrentProcess().Id);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(1, serverManager.WindowChecks);
+    }
+
     [Fact]
     public async Task InjectConsoleHookAsync_WhenSupportedBuildIsNotConfigured_RefusesWithoutInjecting()
     {
@@ -2086,7 +2167,12 @@ public class ServerManagerTests
 
         public int WindowChecks { get; private set; }
 
+        /// <summary>What hashing the executable gives; null as when it cannot be read.</summary>
+        public string? ExecutableHash { get; set; }
+
         protected override string? GetServerBuild(Process process) => _build;
+
+        protected override string? GetExecutableSha256(Process process) => ExecutableHash;
 
         protected override bool HasServerWindow(Process process) => ++WindowChecks > ChecksWithoutWindow;
 
