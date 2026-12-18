@@ -87,11 +87,14 @@ function Stop-ServicesAndWait([object[]] $Services) {
 
 # Mirrors $From into $To. $Keep: names at the top of $To that are neither replaced nor
 # deleted. Given as full paths, so robocopy matches only those, not a file of the same name
-# deeper down.
+# deeper down. Each is excluded by its path on both sides: robocopy matches /XF and /XD
+# against the source's paths when it copies, and against the target's when it purges extras,
+# so the target path alone keeps an item from being deleted but not from being overwritten
+# by the release's own copy (a shipped appsettings.json replaced the live one that way).
 function Invoke-Robocopy([string] $From, [string] $To, [string[]] $Keep = @()) {
     $rcArgs = @($From, $To, '/MIR', '/R:2', '/W:2', '/NP', '/NFL', '/NDL', '/NJH', '/NJS')
-    $keepDirs = @($Keep | Where-Object { Test-Path (Join-Path $To $_) -PathType Container } | ForEach-Object { Join-Path $To $_ })
-    $keepFiles = @($Keep | Where-Object { Test-Path (Join-Path $To $_) -PathType Leaf } | ForEach-Object { Join-Path $To $_ })
+    $keepDirs = @($Keep | Where-Object { Test-Path (Join-Path $To $_) -PathType Container } | ForEach-Object { (Join-Path $To $_), (Join-Path $From $_) })
+    $keepFiles = @($Keep | Where-Object { Test-Path (Join-Path $To $_) -PathType Leaf } | ForEach-Object { (Join-Path $To $_), (Join-Path $From $_) })
     if ($keepFiles) { $rcArgs += '/XF'; $rcArgs += $keepFiles }
     if ($keepDirs) { $rcArgs += '/XD'; $rcArgs += $keepDirs }
     & robocopy.exe @rcArgs | Out-Null
