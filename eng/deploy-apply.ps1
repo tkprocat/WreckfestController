@@ -226,6 +226,15 @@ foreach ($id in $Register) {
     & icacls.exe $startLog /grant "${account}:M" /Q | Out-Null
     Say "$account may change $instanceDir and $startLog"
 
+    # AddWindowsService logs to the Application event log under the app's name. Creating that
+    # source needs admin rights the virtual account lacks: without this, every event is lost
+    # and Windows logs "The source ... was not found" instead.
+    $eventSource = [IO.Path]::GetFileNameWithoutExtension($components.Service.Exe)
+    if (-not [Diagnostics.EventLog]::SourceExists($eventSource)) {
+        New-EventLog -LogName Application -Source $eventSource
+        Say "Created event log source $eventSource"
+    }
+
     if (-not $toStart.Contains($svcName)) { $toStart.Add($svcName) }
 }
 
